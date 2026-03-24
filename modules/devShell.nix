@@ -19,7 +19,6 @@
         shellcheck
         # Documentation
         mdbook
-        mdbook-admonish
       ];
       shellHook = ''
         # Setup node
