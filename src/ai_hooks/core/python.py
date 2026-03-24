@@ -2,19 +2,57 @@
 
 import re
 
-# Regex patterns that match python/pip execution in a command string
+# ---------------------------------------------------------------------------
+# Building blocks for composable pattern matching
+# ---------------------------------------------------------------------------
+
+# Executable names with optional version suffix (python3.11, pip3.12)
+_PYTHON_EXE = r"python3?(?:\.\d+)?"
+_PIP_EXE = r"pip3?(?:\.\d+)?"
+
+# Optional absolute-path prefix (/usr/bin/, /home/user/.local/bin/, etc.)
+_OPT_PATH = r"(?:/\S+/)?"
+
+# Optional command modifiers that can precede the real command.
+# Handles:  sudo [-H] [-E] ...  and  env [VAR=val ...]
+# The outer * allows chaining (e.g. "env VAR=x sudo python3").
+_OPT_PREFIX = (
+    r"(?:"
+    r"sudo\s+(?:-\w+\s+)*"
+    r"|"
+    r"env\s+(?:\S+=\S+\s+)*"
+    r")*"
+)
+
+# Full executable: [prefix(es)] [/path/] executable
+_FULL_PYTHON = _OPT_PREFIX + _OPT_PATH + _PYTHON_EXE
+_FULL_PIP = _OPT_PREFIX + _OPT_PATH + _PIP_EXE
+
+# ---------------------------------------------------------------------------
+# Compiled detection patterns
+# ---------------------------------------------------------------------------
+
 PYTHON_EXEC_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
     re.compile(p)
     for p in (
-        r"^python3?\s+",
-        r"^python3?\s*$",
-        r"\|\s*python3?\s+",
-        r";\s*python3?\s+",
-        r"&&\s*python3?\s+",
-        r"^pip3?\s+",
-        r"\|\s*pip3?\s+",
-        r";\s*pip3?\s+",
-        r"&&\s*pip3?\s+",
+        # ── python at start ──────────────────────────────────────────────
+        rf"^{_FULL_PYTHON}\s+",
+        rf"^{_FULL_PYTHON}\s*$",
+        # ── python after pipe (with or without trailing args) ────────────
+        rf"\|\s*{_FULL_PYTHON}\s+",
+        rf"\|\s*{_FULL_PYTHON}\s*$",
+        # ── python after ; or && ─────────────────────────────────────────
+        rf";\s*{_FULL_PYTHON}\s+",
+        rf"&&\s*{_FULL_PYTHON}\s+",
+        # ── pip at start ─────────────────────────────────────────────────
+        rf"^{_FULL_PIP}\s+",
+        # ── pip after pipe, ;, or && ─────────────────────────────────────
+        rf"\|\s*{_FULL_PIP}\s+",
+        rf";\s*{_FULL_PIP}\s+",
+        rf"&&\s*{_FULL_PIP}\s+",
+        # ── shell wrapper: [/path/]bash|sh -c '...<python|pip>...' ───────
+        # (?s) enables DOTALL so .* spans newlines in heredoc bodies.
+        rf"(?s)(?:/\S+/)?(?:ba)?sh\s+-c\s+['\"].*\b(?:{_PYTHON_EXE}|{_PIP_EXE})\b",
     )
 )
 

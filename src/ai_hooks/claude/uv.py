@@ -22,9 +22,6 @@ def pre_tool_use() -> None:
         if uv.is_uv_command(command):
             hook_io.allow()
 
-        if python.is_skippable_command(command):
-            hook_io.allow()
-
         if not python.is_python_command(command):
             hook_io.allow()
 
