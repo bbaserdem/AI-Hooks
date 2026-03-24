@@ -1,18 +1,19 @@
-"""Claude Code hooks for enforcing uv usage in Python projects."""
+"""Hook implementations for enforcing uv usage in Python projects."""
 
 from __future__ import annotations
 
 import sys
 
 from ai_hooks.core import hook_io, python, uv
+from ai_hooks.core.agents import AgentConfig
 
 
-def pre_tool_use() -> None:
+def pre_tool_use(agent: AgentConfig) -> None:
     """Pre-tool-use hook: block python/pip commands when uv is available."""
     try:
-        data = hook_io.read_hook_input()
+        data = hook_io.read_hook_input(agent)
 
-        if data.tool_name not in ("Bash", "Run"):
+        if not data.is_bash_tool:
             hook_io.allow()
 
         command = data.command
@@ -36,10 +37,10 @@ def pre_tool_use() -> None:
         hook_io.allow()
 
 
-def notification() -> None:
+def notification(agent: AgentConfig) -> None:
     """Notification hook: remind about uv when Python activity is detected."""
     try:
-        data = hook_io.read_hook_input()
+        data = hook_io.read_hook_input(agent)
         message = data.message
 
         if python.has_python_keywords(message):

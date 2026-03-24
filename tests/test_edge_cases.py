@@ -252,7 +252,7 @@ class TestTransformEdgeCases:
 def run_hook(subcommand: str, payload_name: str) -> subprocess.CompletedProcess[str]:
     payload = load_payload(payload_name)
     return subprocess.run(
-        [sys.executable, "-c", "from ai_hooks.cli import app; app()", "claude", "uv", subcommand],
+        [sys.executable, "-c", "from ai_hooks.cli import app; app()", "uv", subcommand],
         input=json.dumps(payload),
         capture_output=True,
         text=True,

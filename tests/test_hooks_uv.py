@@ -1,24 +1,30 @@
-"""Tests for ai_hooks.claude.uv — end-to-end hook behavior using JSON fixtures."""
+"""Integration tests for uv hooks — end-to-end via CLI with JSON fixtures."""
 
 from __future__ import annotations
 
 import json
 import subprocess
 import sys
-from pathlib import Path
 
 import pytest
 
 from tests.conftest import load_payload
 
-ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets" / "claude"
 
-
-def run_hook(subcommand: str, payload_name: str) -> subprocess.CompletedProcess[str]:
+def run_hook(
+    subcommand: str, payload_name: str, agent: str = "claude"
+) -> subprocess.CompletedProcess[str]:
     """Run a hook subcommand via the CLI, feeding a fixture payload on stdin."""
-    payload = load_payload(payload_name)
+    payload = load_payload(payload_name, agent=agent)
     return subprocess.run(
-        [sys.executable, "-c", "from ai_hooks.cli import app; app()", "claude", "uv", subcommand],
+        [
+            sys.executable,
+            "-c",
+            "from ai_hooks.cli import app; app()",
+            f"--agent={agent}",
+            "uv",
+            subcommand,
+        ],
         input=json.dumps(payload),
         capture_output=True,
         text=True,
@@ -26,11 +32,11 @@ def run_hook(subcommand: str, payload_name: str) -> subprocess.CompletedProcess[
 
 
 # ---------------------------------------------------------------------------
-# pre-tool-use
+# Claude — pre-tool-use
 # ---------------------------------------------------------------------------
 
 
-class TestPreToolUseBlocks:
+class TestClaudePreToolUseBlocks:
     """Commands that should be blocked (exit 2) in a uv project."""
 
     @pytest.mark.integration
@@ -58,7 +64,7 @@ class TestPreToolUseBlocks:
         assert "uv run python main.py" in result.stderr
 
 
-class TestPreToolUseAllows:
+class TestClaudePreToolUseAllows:
     """Commands that should be allowed (exit 0)."""
 
     @pytest.mark.integration
@@ -78,11 +84,11 @@ class TestPreToolUseAllows:
 
 
 # ---------------------------------------------------------------------------
-# notification
+# Claude — notification
 # ---------------------------------------------------------------------------
 
 
-class TestNotification:
+class TestClaudeNotification:
     @pytest.mark.integration
     @pytest.mark.parametrize(
         ("payload", "expected_fragment"),
@@ -100,5 +106,47 @@ class TestNotification:
     @pytest.mark.integration
     def test_silent_on_unrelated_message(self) -> None:
         result = run_hook("notification", "notification_unrelated")
+        assert result.returncode == 0
+        assert result.stderr == ""
+
+
+# ---------------------------------------------------------------------------
+# OpenCode — same detection logic, different payload format
+# ---------------------------------------------------------------------------
+
+
+class TestOpencodePreToolUse:
+    @pytest.mark.integration
+    def test_blocks_pip_install(self) -> None:
+        result = run_hook("pre-tool-use", "pre_tool_use_pip_install", agent="opencode")
+        assert result.returncode == 2
+        assert "uv add requests" in result.stderr
+
+    @pytest.mark.integration
+    def test_allows_uv_add(self) -> None:
+        result = run_hook("pre-tool-use", "pre_tool_use_uv_add", agent="opencode")
+        assert result.returncode == 0
+
+    @pytest.mark.integration
+    def test_allows_git(self) -> None:
+        result = run_hook("pre-tool-use", "pre_tool_use_git", agent="opencode")
+        assert result.returncode == 0
+
+    @pytest.mark.integration
+    def test_allows_non_shell_tool(self) -> None:
+        result = run_hook("pre-tool-use", "pre_tool_use_read_tool", agent="opencode")
+        assert result.returncode == 0
+
+
+class TestOpencodeNotification:
+    @pytest.mark.integration
+    def test_emits_reminder(self) -> None:
+        result = run_hook("notification", "notification_install", agent="opencode")
+        assert result.returncode == 0
+        assert "uv add <package_name>" in result.stderr
+
+    @pytest.mark.integration
+    def test_silent_on_unrelated(self) -> None:
+        result = run_hook("notification", "notification_unrelated", agent="opencode")
         assert result.returncode == 0
         assert result.stderr == ""
