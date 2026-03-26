@@ -1,0 +1,13 @@
+[book]
+title = "AI Hooks"
+authors = ["bbaserdem"]
+language = "en"
+src = "src"
+
+[build]
+build-dir = "book"
+
+[output.html]
+git-repository-url = "https://github.com/bbaserdem/AI-Hooks"
+edit-url-template = "https://github.com/bbaserdem/AI-Hooks/edit/main/docs/{path}"
+no-section-label = false

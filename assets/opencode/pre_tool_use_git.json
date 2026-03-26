@@ -1,0 +1,6 @@
+{
+  "tool": "shell",
+  "args": {
+    "command": "git status"
+  }
+}

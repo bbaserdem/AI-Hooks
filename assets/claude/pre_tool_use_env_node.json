@@ -1,0 +1,6 @@
+{
+  "tool_name": "Bash",
+  "tool_input": {
+    "command": "env NODE_ENV=production node server.js"
+  }
+}

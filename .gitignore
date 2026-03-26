@@ -93,6 +93,7 @@ env/
 
 # mdBook documentation
 /book
+docs/book/
 
 # mypy
 .mypy_cache/
@@ -132,6 +133,7 @@ weights/
 !pyproject.toml
 !infra/ecs/*.json
 !tests/fixtures/**/*.json
+!assets/**/*.json
 !logging-config.json
 
 # TensorBoard logs

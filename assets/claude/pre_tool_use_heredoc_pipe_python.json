@@ -1,0 +1,6 @@
+{
+  "tool_name": "Bash",
+  "tool_input": {
+    "command": "cat << 'EOF' | python3\nprint(\"hello world\")\nEOF"
+  }
+}
